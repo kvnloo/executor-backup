@@ -750,6 +750,48 @@ export const invariants = {
       "../src/implementation/ui-document.ts",
     ],
   },
+  "apps-full-cache-removes-oldest": {
+    file: "packages/apps/test/full-cache.test.ts",
+    rule: "A write to a full app cache succeeds and removes the oldest entries first. An entry being loaded is kept, so its load is stored.",
+    whyNoSurface:
+      "An app sees only which keys it can still read. The cache store alone shows that its size stays within the limit after each write.",
+    imports: [
+      "../src/implementation/catalog-cache.ts",
+      "../src/implementation/schema.ts",
+      "../src/skills.ts",
+      "./skill-cache.ts",
+      "@executor-js/app-cache/contracts",
+      "node:crypto",
+    ],
+  },
+  "apps-full-cache-catalog-readable": {
+    file: "packages/apps/test/full-cache.test.ts",
+    rule: "While a full app cache removes entries, every read of a cached remote catalog returns the complete catalog, loading it again at most a few times.",
+    whyNoSurface:
+      "The API returns the same tools whether the app read them from the cache or loaded them again. Only the cache store can place the limit at each part of one catalog.",
+    imports: [
+      "../src/implementation/catalog-cache.ts",
+      "../src/implementation/schema.ts",
+      "../src/skills.ts",
+      "./skill-cache.ts",
+      "@executor-js/app-cache/contracts",
+      "node:crypto",
+    ],
+  },
+  "apps-full-cache-skills-readable": {
+    file: "packages/apps/test/full-cache.test.ts",
+    rule: "While a full app cache removes entries, a skill catalog confirmed unchanged by its source is loaded again when any of its chunks is gone.",
+    whyNoSurface:
+      "The API returns the same skills either way. Only the cache store can place the limit at each chunk of one catalog.",
+    imports: [
+      "../src/implementation/catalog-cache.ts",
+      "../src/implementation/schema.ts",
+      "../src/skills.ts",
+      "./skill-cache.ts",
+      "@executor-js/app-cache/contracts",
+      "node:crypto",
+    ],
+  },
   "apps-skill-catalog-cache-oversized-entry": {
     file: "packages/apps/test/skill-catalog-cache.test.ts",
     rule: "A single skill larger than a cache entry can be loaded and read again from the app cache with every file intact.",

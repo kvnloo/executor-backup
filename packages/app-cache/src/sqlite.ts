@@ -32,6 +32,9 @@ const initialize = (storage: CacheSqlStorage) =>
       bytes INTEGER NOT NULL, touched REAL NOT NULL, PRIMARY KEY(namespace, key)
     )`);
     storage.sql.exec("CREATE INDEX IF NOT EXISTS executor_cache_expiry ON executor_cache(stale)");
+    storage.sql.exec(
+      "CREATE INDEX IF NOT EXISTS executor_cache_oldest ON executor_cache(touched, lease_until)",
+    );
     storage.sql.exec(`CREATE TABLE IF NOT EXISTS executor_cache_usage (
       id INTEGER PRIMARY KEY CHECK (id = 0), bytes INTEGER NOT NULL, count INTEGER NOT NULL
     )`);
@@ -133,13 +136,31 @@ export const sqliteCache = (storage: CacheSqlStorage) => {
             );
           };
           const bound = () => {
-            const totals = Schema.decodeUnknownSync(Usage)(
-              storage.sql.exec("SELECT bytes, count FROM executor_cache_usage WHERE id = 0").one(),
-            );
-            if (totals.bytes > cacheLimits.totalBytes)
-              throw new CacheError({ reason: "capacity", limit: "totalBytes" });
-            if (totals.count > cacheLimits.totalEntries)
-              throw new CacheError({ reason: "capacity", limit: "totalEntries" });
+            for (;;) {
+              const totals = Schema.decodeUnknownSync(Usage)(
+                storage.sql
+                  .exec("SELECT bytes, count FROM executor_cache_usage WHERE id = 0")
+                  .one(),
+              );
+              const limit =
+                totals.bytes > cacheLimits.totalBytes
+                  ? "totalBytes"
+                  : totals.count > cacheLimits.totalEntries
+                    ? "totalEntries"
+                    : undefined;
+              if (limit === undefined) return;
+              const removed = storage.sql
+                .exec(
+                  `DELETE FROM executor_cache WHERE rowid =
+                  (SELECT rowid FROM executor_cache WHERE touched < ? AND lease_until <= ? ORDER BY touched LIMIT 1)
+                  RETURNING 1`,
+                  now,
+                  now,
+                )
+                .toArray();
+              if (removed.length === 0) throw new CacheError({ reason: "capacity", limit });
+              replaced = true;
+            }
           };
           const claim = (key: string) => {
             sweep();

@@ -1,0 +1,12 @@
+diff --git a/packages/app-cache/src/sqlite.ts b/packages/app-cache/src/sqlite.ts
+--- a/packages/app-cache/src/sqlite.ts
++++ b/packages/app-cache/src/sqlite.ts
+@@ -152,7 +152,7 @@ export const sqliteCache = (storage: CacheSqlStorage) => {
+               const removed = storage.sql
+                 .exec(
+                   `DELETE FROM executor_cache WHERE rowid =
+-                  (SELECT rowid FROM executor_cache WHERE touched < ? AND lease_until <= ? ORDER BY touched LIMIT 1)
++                  (SELECT rowid FROM executor_cache WHERE touched < ? AND lease_until <= ? ORDER BY touched DESC LIMIT 1)
+                   RETURNING 1`,
+                   now,
+                   now,
