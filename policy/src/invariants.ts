@@ -4521,6 +4521,13 @@ export const invariants = {
       "A local stand-in has a different resource identifier. The protocol test supplies the real resource address through an in-memory HTTP client and compares the resulting sign-in URLs.",
     imports: ["../src/implementation/oauth-protocol.ts"],
   },
+  "google-workspace-mcp-needs-sign-in": {
+    file: "packages/catalog/test/google-workspace.test.ts",
+    rule: "Adding one of Google Workspace's MCP servers by URL makes an app whose members connect Google accounts, although the server lists its tools without credentials. Sign-in asks for the scopes its tools need, not every scope the server advertises, and explains the OAuth client Google requires. Any other server that lists tools without credentials is still added without sign-in.",
+    whyNoSurface:
+      "Only Google's real addresses take this path, and a local stand-in has another address. The test serves Google's answers through an in-memory HTTP client and reads the app source the catalog prepares.",
+    imports: ["../src/index.ts"],
+  },
   "google-sign-in-one-lookup": {
     file: "packages/sdk/test/oauth-google-discovery.test.ts",
     rule: "Finding out how to sign in with Google asks accounts.google.com only for its authorization server metadata, and gives the settings that the protected resource lookups before it gave too. Every other address, including one with a path on that host, still gets the full lookup.",
